@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sales Order Monitor</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <h1>Sales Order Monitor</h1>
+    <p class="subtitle">Monitor sales orders across all branches</p>
+  </header>
+
+  <main class="container">
+    <!-- Dashboard -->
+    <section class="cards" id="dashboard">
+      <div class="card"><span class="label">Total Orders</span><span class="value" id="cardTotal">-</span></div>
+      <div class="card open"><span class="label">Open / Pending</span><span class="value" id="cardOpen">-</span></div>
+      <div class="card done"><span class="label">Completed / Invoiced / Delivered</span><span class="value" id="cardDone">-</span></div>
+      <div class="card cancel"><span class="label">Cancelled</span><span class="value" id="cardCancel">-</span></div>
+      <div class="card money"><span class="label">Total Order Value</span><span class="value" id="cardValue">-</span></div>
+    </section>
+
+    <!-- Search and filters -->
+    <section class="filters">
+      <input type="search" id="searchInput" placeholder="Search order no. or customer..." />
+      <select id="siteSelect"><option value="">All branches</option></select>
+      <select id="statusSelect"><option value="">All statuses</option></select>
+      <button id="resetBtn" class="btn secondary">Reset</button>
+    </section>
+
+    <!-- Order list -->
+    <section class="table-wrap">
+      <div id="loading" class="state hidden">Loading orders...</div>
+      <div id="error" class="state error hidden">
+        <p id="errorText">Something went wrong.</p>
+        <button id="retryBtn" class="btn">Retry</button>
+      </div>
+      <div id="empty" class="state hidden">No orders found. Try a different search or filter.</div>
+
+      <table id="orderTable" class="hidden">
+        <thead>
+          <tr>
+            <th>Order No.</th>
+            <th>Customer</th>
+            <th>Branch / Site</th>
+            <th>Order Date</th>
+            <th>Status</th>
+            <th class="num">Amount</th>
+          </tr>
+        </thead>
+        <tbody id="orderBody"></tbody>
+      </table>
+    </section>
+
+    <!-- Pagination -->
+    <section class="pager">
+      <button id="prevBtn" class="btn secondary">&laquo; Prev</button>
+      <span id="pageInfo">Page 1</span>
+      <button id="nextBtn" class="btn secondary">Next &raquo;</button>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
