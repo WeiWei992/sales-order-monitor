@@ -20,13 +20,6 @@ async function apiGet(path, params = {}) {
   return res.json();
 }
 
-// Get the first field that exists (handles small naming differences)
-function pick(obj, keys) {
-  if (!obj) return undefined;
-  for (const k of keys) if (obj[k] !== undefined && obj[k] !== null) return obj[k];
-  return undefined;
-}
-
 function formatMoney(n) {
   const num = Number(n);
   if (isNaN(num)) return "-";
@@ -36,27 +29,24 @@ function formatMoney(n) {
 function formatDate(d) {
   if (!d) return "-";
   const date = new Date(d);
-  return isNaN(date) ? d : date.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+  return isNaN(date) ? d : date.toLocaleDateString("en-GB", {
+    day: "2-digit", month: "short", year: "numeric",
+    timeZone: "Asia/Kuala_Lumpur", // API dates are in UTC, so show Malaysia time
+  });
 }
 
-// Put a status into one of 3 groups for colours and dashboard counts
+// Put a status into one of 3 groups for the badge colours
 function statusGroup(status) {
   const s = String(status || "").toLowerCase();
-  if (s.includes("cancel")) return "cancel";
-  if (s.includes("invoic") || s.includes("deliver") || s.includes("complet")) return "done";
-  if (s.includes("open") || s.includes("pending") || s.includes("backorder")) return "open";
+  if (s === "cancelled") return "cancel";
+  if (s === "invoiced" || s === "delivered") return "done";
+  if (s === "open order") return "open";
   return "";
 }
 
-// Turn a list like ["A","B"] or [{id,name}] into simple {value,label} options
-function toOptions(list) {
-  if (!Array.isArray(list)) return [];
-  return list.map((item) => {
-    if (typeof item === "string") return { value: item, label: item };
-    const value = pick(item, ["InventSiteId", "id", "code", "value", "status", "name"]);
-    const name = pick(item, ["name", "label", "description", "SiteName"]);
-    return { value, label: name && name !== value ? `${value} - ${name}` : value };
-  });
+// Fill a dropdown from a list like [{ value: "B20", count: 150 }]
+function fillSelect(id, list) {
+  list.forEach((item) => $(id).add(new Option(item.value, item.value)));
 }
 
 // ===== Show / hide states =====
@@ -66,46 +56,31 @@ function showState(which) {
 }
 
 // ===== Load filter options from /meta =====
+let metaLoaded = false;
 async function loadMeta() {
+  if (metaLoaded) return;
   try {
     const meta = await apiGet("/meta");
-    const statuses = toOptions(pick(meta, ["statuses", "status", "salesStatuses"]));
-    const sites = toOptions(pick(meta, ["sites", "site", "branches", "inventSiteIds"]));
-    statuses.forEach((o) => $("statusSelect").add(new Option(o.label, o.value)));
-    sites.forEach((o) => $("siteSelect").add(new Option(o.label, o.value)));
+    if (metaLoaded) return; // another call finished first
+    fillSelect("statusSelect", meta.facets.statuses);
+    fillSelect("siteSelect", meta.facets.sites);
+    metaLoaded = true;
+    $("filterError").classList.add("hidden");
   } catch (e) {
     console.warn("Could not load filter options:", e);
+    $("filterError").classList.remove("hidden");
   }
 }
 
 // ===== Dashboard =====
+// The API summary always covers all orders. It does not change with filters.
 function renderDashboard(summary) {
-  if (!summary) return;
-  const total = pick(summary, ["totalOrders", "total", "count", "totalCount"]);
-  const value = pick(summary, ["totalOrderValue", "totalValue", "orderValue", "totalAmount"]);
-
-  // Count by status: summary may have an object like { "Open order": 10, ... }
-  // or an array like [{ status, count }]
-  let byStatus = pick(summary, ["byStatus", "statusCounts", "statuses", "countsByStatus"]) || {};
-  if (Array.isArray(byStatus)) {
-    const obj = {};
-    byStatus.forEach((r) => {
-      obj[pick(r, ["status", "name", "SalesStatus"])] = pick(r, ["count", "total", "orders"]);
-    });
-    byStatus = obj;
-  }
-  const groups = { open: 0, done: 0, cancel: 0 };
-  Object.entries(byStatus).forEach(([status, entry]) => {
-    const count = typeof entry === "object" ? pick(entry, ["count", "total", "orders"]) : entry;
-    const g = statusGroup(status);
-    if (g) groups[g] += Number(count) || 0;
-  });
-
-  $("cardTotal").textContent = total !== undefined ? Number(total).toLocaleString() : "-";
-  $("cardOpen").textContent = groups.open.toLocaleString();
-  $("cardDone").textContent = groups.done.toLocaleString();
-  $("cardCancel").textContent = groups.cancel.toLocaleString();
-  $("cardValue").textContent = formatMoney(value);
+  const completed = summary.invoiced_orders + summary.delivered_orders;
+  $("cardTotal").textContent = summary.total_orders.toLocaleString();
+  $("cardOpen").textContent = summary.open_orders.toLocaleString();
+  $("cardDone").textContent = completed.toLocaleString();
+  $("cardCancel").textContent = summary.cancelled_orders.toLocaleString();
+  $("cardValue").textContent = formatMoney(summary.total_order_value);
 }
 
 // ===== Order table =====
@@ -113,15 +88,15 @@ function renderOrders(orders) {
   const body = $("orderBody");
   body.innerHTML = "";
   orders.forEach((o) => {
-    const status = pick(o, ["SalesStatus", "status", "Status"]);
+    const status = o.SalesStatus;
     const tr = document.createElement("tr");
     const cells = [
-      pick(o, ["SalesId", "salesId", "id"]),
-      pick(o, ["CustomerName", "CustName", "customerName", "SalesName", "CustAccount", "customer"]),
-      pick(o, ["InventSiteId", "site", "SiteId", "branch"]),
-      formatDate(pick(o, ["OrderDate", "CreatedDateTime", "orderDate", "SalesDate", "createdAt"])),
+      o.SalesId,
+      o.SalesName,
+      o.InventSiteId,
+      formatDate(o.CreatedDateTime1),
       null, // status badge added below
-      formatMoney(pick(o, ["Amount", "SalesAmount", "TotalAmount", "OrderValue", "amount", "LineAmount"])),
+      formatMoney(o.HAR_TotalSOAmount),
     ];
     cells.forEach((text, i) => {
       const td = document.createElement("td");
@@ -141,8 +116,13 @@ function renderOrders(orders) {
 }
 
 // ===== Main load =====
+let lastRequest = 0;
 async function loadOrders() {
+  // Number each request, so a slow old reply cannot replace a newer one
+  const requestId = ++lastRequest;
   showState("loading");
+  $("resultInfo").textContent = "";
+  $("pager").classList.add("hidden");
   try {
     const res = await apiGet("", {
       page: state.page,
@@ -151,29 +131,26 @@ async function loadOrders() {
       site: state.site,
       status: state.status,
     });
+    if (requestId !== lastRequest) return;
 
-    const orders = pick(res, ["data", "items", "orders"]) || [];
     renderDashboard(res.summary);
+    state.totalPages = res.totalPages;
+    $("resultInfo").textContent = `${res.total.toLocaleString()} orders found`;
 
-    // Work out total pages from whatever the API returns
-    const p = res.pagination || res.meta || res;
-    const totalItems = pick(p, ["total", "totalItems", "totalCount", "count"]);
-    state.totalPages =
-      pick(p, ["totalPages", "pages", "pageCount"]) ||
-      (totalItems ? Math.max(1, Math.ceil(totalItems / PAGE_SIZE)) : 1);
-
-    if (orders.length === 0) {
+    if (res.data.length === 0) {
       showState("empty");
     } else {
-      renderOrders(orders);
+      renderOrders(res.data);
       showState("orderTable");
+      updatePager();
+      $("pager").classList.remove("hidden");
     }
   } catch (e) {
+    if (requestId !== lastRequest) return;
     console.error(e);
     $("errorText").textContent = "Could not load orders. Please check your connection and try again.";
     showState("error");
   }
-  updatePager();
 }
 
 function updatePager() {
@@ -207,6 +184,7 @@ $("statusSelect").addEventListener("change", (e) => {
 });
 
 $("resetBtn").addEventListener("click", () => {
+  clearTimeout(searchTimer); // cancel a search that has not started yet
   state = { page: 1, q: "", site: "", status: "", totalPages: 1 };
   $("searchInput").value = "";
   $("siteSelect").value = "";
@@ -220,7 +198,11 @@ $("prevBtn").addEventListener("click", () => {
 $("nextBtn").addEventListener("click", () => {
   if (state.page < state.totalPages) { state.page++; loadOrders(); }
 });
-$("retryBtn").addEventListener("click", loadOrders);
+$("retryBtn").addEventListener("click", () => {
+  loadMeta();
+  loadOrders();
+});
+$("filterRetryBtn").addEventListener("click", loadMeta);
 
 // ===== Start =====
 loadMeta();

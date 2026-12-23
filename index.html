@@ -14,6 +14,7 @@
 
   <main class="container">
     <!-- Dashboard -->
+    <h2 class="section-title">All orders</h2>
     <section class="cards" id="dashboard">
       <div class="card"><span class="label">Total Orders</span><span class="value" id="cardTotal">-</span></div>
       <div class="card open"><span class="label">Open / Pending</span><span class="value" id="cardOpen">-</span></div>
@@ -24,16 +25,21 @@
 
     <!-- Search and filters -->
     <section class="filters">
-      <input type="search" id="searchInput" placeholder="Search order no. or customer..." />
-      <select id="siteSelect"><option value="">All branches</option></select>
-      <select id="statusSelect"><option value="">All statuses</option></select>
+      <input type="search" id="searchInput" placeholder="Search order no. or customer..." aria-label="Search orders" />
+      <select id="siteSelect" aria-label="Filter by branch"><option value="">All branches</option></select>
+      <select id="statusSelect" aria-label="Filter by status"><option value="">All statuses</option></select>
       <button id="resetBtn" class="btn secondary">Reset</button>
     </section>
+    <p id="filterError" class="filter-error hidden">
+      Could not load the branch and status filters.
+      <button id="filterRetryBtn" class="btn secondary">Retry filters</button>
+    </p>
+    <p id="resultInfo" class="result-info" aria-live="polite"></p>
 
     <!-- Order list -->
     <section class="table-wrap">
       <div id="loading" class="state hidden">Loading orders...</div>
-      <div id="error" class="state error hidden">
+      <div id="error" class="state error hidden" role="alert">
         <p id="errorText">Something went wrong.</p>
         <button id="retryBtn" class="btn">Retry</button>
       </div>
@@ -55,7 +61,7 @@
     </section>
 
     <!-- Pagination -->
-    <section class="pager">
+    <section id="pager" class="pager hidden">
       <button id="prevBtn" class="btn secondary">&laquo; Prev</button>
       <span id="pageInfo">Page 1</span>
       <button id="nextBtn" class="btn secondary">Next &raquo;</button>
