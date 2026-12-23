@@ -8,7 +8,7 @@ A simple web app to monitor sales orders across branches, using the Harrisons mo
 - Dashboard: total orders, open/pending, completed/invoiced/delivered, cancelled, total order value
 - Order list: order number, customer, branch/site, order date, status, amount
 - Search, plus filters for branch/site and status
-- Pagination (25 orders per page)
+- Pagination (25 orders per page) with First, Prev, Next and Last buttons
 - Loading, empty and error states (with a Retry button)
 - Responsive layout for mobile, tablet and desktop
 

@@ -10,8 +10,10 @@ body {
 .topbar {
   background: #1e3a5f;
   color: #fff;
-  padding: 20px 24px;
+  padding: 20px 0;
 }
+/* Same width and side padding as .container, so the title lines up */
+.topbar-inner { max-width: 1200px; margin: 0 auto; padding: 0 20px; }
 .topbar h1 { margin: 0; font-size: 1.5rem; }
 .subtitle { margin: 4px 0 0; opacity: 0.8; font-size: 0.9rem; }
 
@@ -44,6 +46,7 @@ body {
 .card.money  { border-top-color: #3b82f6; }
 .label { font-size: 0.8rem; color: #6b7280; }
 .value { font-size: 1.5rem; font-weight: 700; }
+.note { font-size: 0.75rem; color: #6b7280; }
 
 /* Filters */
 .filters {
@@ -54,7 +57,7 @@ body {
 }
 .filters input, .filters select {
   padding: 10px 12px;
-  border: 1px solid #d1d5db;
+  border: 1px solid #6b7280;
   border-radius: 8px;
   font-size: 0.95rem;
   background: #fff;
@@ -105,6 +108,7 @@ tbody tr:hover { background: #f9fafb; }
 /* Pagination */
 .pager {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
   align-items: center;
   gap: 14px;
@@ -120,4 +124,7 @@ tbody tr:hover { background: #f9fafb; }
   .cards { grid-template-columns: 1fr; }
   .card.money { grid-column: auto; }
   .filters select, .filters button { flex: 1 1 100%; }
+  .pager { gap: 8px; }
+  .pager .btn { padding: 10px 12px; }
+  #pageInfo { order: -1; flex: 1 1 100%; text-align: center; } /* page text above the buttons */
 }

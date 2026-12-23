@@ -135,7 +135,7 @@ async function loadOrders() {
 
     renderDashboard(res.summary);
     state.totalPages = res.totalPages;
-    $("resultInfo").textContent = `${res.total.toLocaleString()} orders found`;
+    showResultInfo(res.total);
 
     if (res.data.length === 0) {
       showState("empty");
@@ -153,10 +153,19 @@ async function loadOrders() {
   }
 }
 
+// Example: "Showing 26–50 of 1,200 orders"
+function showResultInfo(total) {
+  const first = (state.page - 1) * PAGE_SIZE + 1;
+  const last = Math.min(state.page * PAGE_SIZE, total); // the last page may not be full
+  $("resultInfo").textContent = total === 0
+    ? "0 orders found"
+    : `Showing ${first.toLocaleString()}–${last.toLocaleString()} of ${total.toLocaleString()} orders`;
+}
+
 function updatePager() {
   $("pageInfo").textContent = `Page ${state.page} of ${state.totalPages}`;
-  $("prevBtn").disabled = state.page <= 1;
-  $("nextBtn").disabled = state.page >= state.totalPages;
+  $("firstBtn").disabled = $("prevBtn").disabled = state.page <= 1;
+  $("nextBtn").disabled = $("lastBtn").disabled = state.page >= state.totalPages;
 }
 
 // ===== Events =====
@@ -192,11 +201,19 @@ $("resetBtn").addEventListener("click", () => {
   loadOrders();
 });
 
+$("firstBtn").addEventListener("click", () => {
+  state.page = 1;
+  loadOrders();
+});
 $("prevBtn").addEventListener("click", () => {
   if (state.page > 1) { state.page--; loadOrders(); }
 });
 $("nextBtn").addEventListener("click", () => {
   if (state.page < state.totalPages) { state.page++; loadOrders(); }
+});
+$("lastBtn").addEventListener("click", () => {
+  state.page = state.totalPages;
+  loadOrders();
 });
 $("retryBtn").addEventListener("click", () => {
   loadMeta();

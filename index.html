@@ -8,19 +8,21 @@
 </head>
 <body>
   <header class="topbar">
-    <h1>Sales Order Monitor</h1>
-    <p class="subtitle">Monitor sales orders across all branches</p>
+    <div class="topbar-inner">
+      <h1>Sales Order Monitor</h1>
+      <p class="subtitle">Monitor sales orders across all branches</p>
+    </div>
   </header>
 
   <main class="container">
     <!-- Dashboard -->
-    <h2 class="section-title">All orders</h2>
+    <h2 class="section-title">Totals for all orders (not filtered)</h2>
     <section class="cards" id="dashboard">
       <div class="card"><span class="label">Total Orders</span><span class="value" id="cardTotal">-</span></div>
       <div class="card open"><span class="label">Open / Pending</span><span class="value" id="cardOpen">-</span></div>
       <div class="card done"><span class="label">Completed / Invoiced / Delivered</span><span class="value" id="cardDone">-</span></div>
       <div class="card cancel"><span class="label">Cancelled</span><span class="value" id="cardCancel">-</span></div>
-      <div class="card money"><span class="label">Total Order Value</span><span class="value" id="cardValue">-</span></div>
+      <div class="card money"><span class="label">Total Order Value</span><span class="value" id="cardValue">-</span><span class="note">Includes cancelled orders</span></div>
     </section>
 
     <!-- Search and filters -->
@@ -62,9 +64,11 @@
 
     <!-- Pagination -->
     <section id="pager" class="pager hidden">
+      <button id="firstBtn" class="btn secondary">First</button>
       <button id="prevBtn" class="btn secondary">&laquo; Prev</button>
       <span id="pageInfo">Page 1</span>
       <button id="nextBtn" class="btn secondary">Next &raquo;</button>
+      <button id="lastBtn" class="btn secondary">Last</button>
     </section>
   </main>
 
